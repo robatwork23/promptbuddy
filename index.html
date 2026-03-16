@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prompt Buddy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-primary: #f8f6f1;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #f0ede6;
+  --bg-card: #ffffff;
+  --text-primary: #1a1a1a;
+  --text-secondary: #5c5c5c;
+  --text-muted: #9a9a9a;
+  --accent: #e85d3a;
+  --accent-hover: #d44e2d;
+  --accent-soft: #fef0ec;
+  --border: #e8e4dc;
+  --border-light: #f0ede6;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.06);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.08);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --heart: #e85d3a;
+  --tag-bg: #f0ede6;
+  --tag-text: #5c5c5c;
+  --header-bg: #1a1a1a;
+  --header-text: #f8f6f1;
+  --success: #22c55e;
+  --success-soft: #f0fdf4;
+  --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+[data-theme="dark"] {
+  --bg-primary: #111111; --bg-secondary: #1a1a1a; --bg-tertiary: #222222;
+  --bg-card: #1e1e1e; --text-primary: #e8e4dc; --text-secondary: #a0a0a0;
+  --text-muted: #666666; --accent: #f07050; --accent-hover: #ff8a6a;
+  --accent-soft: #2a1a15; --border: #2a2a2a; --border-light: #222222;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.2); --shadow-md: 0 4px 16px rgba(0,0,0,0.3);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,0.4); --heart: #f07050;
+  --tag-bg: #2a2a2a; --tag-text: #a0a0a0; --header-bg: #0a0a0a;
+  --header-text: #e8e4dc; --success-soft: #0a2010;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { font-family:'DM Sans',-apple-system,sans-serif; background:var(--bg-primary); color:var(--text-primary); min-height:100vh; transition:background var(--transition),color var(--transition); }
+::-webkit-scrollbar { width:6px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+
+.loading-bar { position:fixed; top:0; left:0; right:0; height:3px; background:var(--accent); z-index:999; animation:lp 1s ease infinite; display:none; }
+.loading-bar.active { display:block; }
+@keyframes lp { 0%,100%{opacity:.3} 50%{opacity:1} }
+
+.status-banner { padding:.6rem 1rem; font-size:.82rem; text-align:center; font-weight:500; display:none; }
+.status-banner.error { display:block; background:#fef2f2; color:#dc2626; border-bottom:1px solid #fecaca; }
+[data-theme="dark"] .status-banner.error { background:#2a1010; border-color:#4a1010; }
+.status-banner.offline { display:block; background:#fffbeb; color:#b45309; border-bottom:1px solid #fde68a; }
+[data-theme="dark"] .status-banner.offline { background:#2a2010; border-color:#4a3010; }
+
+.header { background:var(--header-bg); color:var(--header-text); padding:0 2rem; height:64px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:100; border-bottom:1px solid rgba(255,255,255,.06); }
+.header-left { display:flex; align-items:center; gap:1rem; }
+.logo { font-family:'Fraunces',serif; font-size:1.35rem; font-weight:700; letter-spacing:-.02em; display:flex; align-items:center; gap:.5rem; }
+.logo-icon { width:32px; height:32px; background:var(--accent); border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:1rem; }
+.header-nav { display:flex; gap:.25rem; }
+.header-nav button { background:transparent; border:none; color:var(--header-text); padding:.5rem 1rem; border-radius:var(--radius-sm); cursor:pointer; font-family:inherit; font-size:.85rem; font-weight:500; opacity:.6; transition:all var(--transition); }
+.header-nav button:hover,.header-nav button.active { opacity:1; background:rgba(255,255,255,.08); }
+.header-right { display:flex; align-items:center; gap:.75rem; }
+.user-display { font-size:.82rem; opacity:.7; font-weight:500; }
+.theme-toggle { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.1); color:var(--header-text); width:36px; height:36px; border-radius:var(--radius-sm); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:1rem; transition:all var(--transition); }
+.theme-toggle:hover { background:rgba(255,255,255,.15); }
+
+.main-container { max-width:1200px; margin:0 auto; padding:2rem; }
+.search-bar-wrapper { margin-bottom:2rem; position:relative; }
+.search-bar { width:100%; padding:.85rem 1.25rem .85rem 3rem; background:var(--bg-card); border:1.5px solid var(--border); border-radius:var(--radius-md); font-family:inherit; font-size:.95rem; color:var(--text-primary); transition:all var(--transition); box-shadow:var(--shadow-sm); }
+.search-bar::placeholder { color:var(--text-muted); }
+.search-bar:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.search-icon { position:absolute; left:1rem; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:1.1rem; }
+
+.categories-row { display:flex; gap:.5rem; margin-bottom:2rem; overflow-x:auto; padding-bottom:.5rem; scrollbar-width:none; }
+.categories-row::-webkit-scrollbar { display:none; }
+.cat-chip { padding:.5rem 1.1rem; border-radius:100px; border:1.5px solid var(--border); background:var(--bg-card); color:var(--text-secondary); font-family:inherit; font-size:.82rem; font-weight:500; cursor:pointer; white-space:nowrap; transition:all var(--transition); }
+.cat-chip:hover { border-color:var(--accent); color:var(--accent); }
+.cat-chip.active { background:var(--accent); color:white; border-color:var(--accent); }
+
+.prompt-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:1.25rem; margin-bottom:3rem; }
+.prompt-card { background:var(--bg-card); border:1.5px solid var(--border); border-radius:var(--radius-md); padding:1.5rem; transition:all var(--transition); display:flex; flex-direction:column; gap:.75rem; position:relative; animation:fadeInUp .35s ease both; }
+@keyframes fadeInUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+.prompt-card:hover { border-color:var(--accent); box-shadow:var(--shadow-md); transform:translateY(-2px); }
+.card-header { display:flex; justify-content:space-between; align-items:flex-start; gap:.75rem; }
+.card-title { font-family:'Fraunces',serif; font-size:1.05rem; font-weight:600; line-height:1.35; color:var(--text-primary); }
+.card-category { font-size:.72rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--accent); background:var(--accent-soft); padding:.25rem .6rem; border-radius:100px; white-space:nowrap; }
+.card-description { font-size:.88rem; color:var(--text-secondary); line-height:1.55; }
+.card-prompt-text { background:var(--bg-tertiary); border-radius:var(--radius-sm); padding:1rem; font-size:.84rem; line-height:1.6; color:var(--text-primary); border:1px solid var(--border-light); max-height:120px; overflow-y:auto; white-space:pre-wrap; word-break:break-word; }
+.card-footer { display:flex; justify-content:space-between; align-items:center; margin-top:auto; padding-top:.75rem; border-top:1px solid var(--border-light); }
+.card-meta { display:flex; align-items:center; gap:.5rem; font-size:.78rem; color:var(--text-muted); }
+.card-author { font-weight:500; color:var(--text-secondary); }
+.card-actions { display:flex; align-items:center; gap:.5rem; }
+.like-btn { display:flex; align-items:center; gap:.35rem; background:transparent; border:1.5px solid var(--border); border-radius:100px; padding:.35rem .85rem; font-family:inherit; font-size:.82rem; font-weight:500; color:var(--text-muted); cursor:pointer; transition:all var(--transition); }
+.like-btn:hover { border-color:var(--heart); color:var(--heart); }
+.like-btn.liked { background:var(--accent-soft); border-color:var(--heart); color:var(--heart); }
+.like-btn .heart { font-size:.95rem; transition:transform .2s; }
+.like-btn:active .heart { transform:scale(1.3); }
+.copy-btn { background:transparent; border:1.5px solid var(--border); border-radius:100px; padding:.35rem .75rem; font-family:inherit; font-size:.78rem; color:var(--text-muted); cursor:pointer; transition:all var(--transition); }
+.copy-btn:hover { border-color:var(--accent); color:var(--accent); }
+.copy-btn.copied { border-color:var(--success); color:var(--success); }
+.card-edit-actions { position:absolute; top:.75rem; right:.75rem; display:flex; gap:.25rem; opacity:0; transition:opacity var(--transition); }
+.prompt-card:hover .card-edit-actions { opacity:1; }
+.card-edit-btn { background:var(--bg-tertiary); border:none; width:28px; height:28px; border-radius:6px; cursor:pointer; font-size:.75rem; display:flex; align-items:center; justify-content:center; color:var(--text-muted); transition:all var(--transition); }
+.card-edit-btn:hover { background:var(--accent-soft); color:var(--accent); }
+.card-edit-btn.delete:hover { background:#fef2f2; color:#ef4444; }
+[data-theme="dark"] .card-edit-btn.delete:hover { background:#2a1515; }
+
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.4); backdrop-filter:blur(4px); display:flex; align-items:center; justify-content:center; z-index:200; animation:fadeIn .2s ease; padding:1rem; }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+.modal { background:var(--bg-card); border-radius:var(--radius-lg); padding:2rem; width:100%; max-width:560px; max-height:90vh; overflow-y:auto; box-shadow:var(--shadow-lg); animation:slideUp .3s ease; }
+@keyframes slideUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+.modal h2 { font-family:'Fraunces',serif; font-size:1.35rem; font-weight:700; margin-bottom:1.5rem; }
+.form-group { margin-bottom:1.25rem; }
+.form-group label { display:block; font-size:.82rem; font-weight:600; color:var(--text-secondary); margin-bottom:.4rem; text-transform:uppercase; letter-spacing:.04em; }
+.form-group input,.form-group textarea,.form-group select { width:100%; padding:.75rem 1rem; background:var(--bg-tertiary); border:1.5px solid var(--border); border-radius:var(--radius-sm); font-family:inherit; font-size:.9rem; color:var(--text-primary); transition:all var(--transition); }
+.form-group input:focus,.form-group textarea:focus,.form-group select:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.form-group textarea { min-height:120px; resize:vertical; line-height:1.6; }
+.form-group select { cursor:pointer; }
+.form-actions { display:flex; gap:.75rem; justify-content:flex-end; margin-top:1.75rem; }
+.btn { padding:.65rem 1.5rem; border-radius:var(--radius-sm); font-family:inherit; font-size:.88rem; font-weight:600; cursor:pointer; transition:all var(--transition); border:none; }
+.btn-primary { background:var(--accent); color:white; }
+.btn-primary:hover { background:var(--accent-hover); transform:translateY(-1px); }
+.btn-secondary { background:var(--bg-tertiary); color:var(--text-secondary); border:1.5px solid var(--border); }
+.btn-secondary:hover { border-color:var(--text-muted); }
+
+.fab { position:fixed; bottom:2rem; right:2rem; width:56px; height:56px; border-radius:16px; background:var(--accent); color:white; border:none; font-size:1.5rem; cursor:pointer; box-shadow:0 4px 20px rgba(232,93,58,.35); transition:all var(--transition); z-index:50; display:flex; align-items:center; justify-content:center; }
+.fab:hover { transform:translateY(-3px) scale(1.05); box-shadow:0 6px 28px rgba(232,93,58,.45); }
+
+.leaderboard-container { max-width:700px; margin:0 auto; }
+.leaderboard-title { font-family:'Fraunces',serif; font-size:1.75rem; font-weight:700; margin-bottom:.5rem; }
+.leaderboard-subtitle { color:var(--text-muted); font-size:.9rem; margin-bottom:2rem; }
+.leaderboard-item { display:flex; align-items:center; gap:1rem; padding:1rem 1.25rem; background:var(--bg-card); border:1.5px solid var(--border); border-radius:var(--radius-md); margin-bottom:.75rem; transition:all var(--transition); }
+.leaderboard-item:hover { border-color:var(--accent); transform:translateX(4px); }
+.lb-rank { width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:.9rem; flex-shrink:0; }
+.lb-rank.gold { background:#fef3c7; color:#b45309; }
+.lb-rank.silver { background:#f1f5f9; color:#64748b; }
+.lb-rank.bronze { background:#fef3c7; color:#92400e; }
+.lb-rank.default { background:var(--bg-tertiary); color:var(--text-muted); }
+[data-theme="dark"] .lb-rank.gold { background:#422006; }
+[data-theme="dark"] .lb-rank.silver { background:#1e293b; }
+[data-theme="dark"] .lb-rank.bronze { background:#431407; }
+.lb-info { flex:1; }
+.lb-name { font-weight:600; font-size:.95rem; }
+.lb-stats { font-size:.8rem; color:var(--text-muted); margin-top:.15rem; }
+.lb-score { font-family:'Fraunces',serif; font-size:1.1rem; font-weight:700; color:var(--accent); }
+
+.settings-container { max-width:700px; margin:0 auto; }
+.settings-section { background:var(--bg-card); border:1.5px solid var(--border); border-radius:var(--radius-md); padding:1.5rem; margin-bottom:1.25rem; }
+.settings-section h3 { font-family:'Fraunces',serif; font-size:1.1rem; font-weight:600; margin-bottom:.75rem; }
+.settings-section p { font-size:.85rem; color:var(--text-secondary); margin-bottom:1rem; line-height:1.5; }
+.tag-list { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem; }
+.tag-item { display:flex; align-items:center; gap:.35rem; padding:.35rem .75rem; background:var(--bg-tertiary); border:1px solid var(--border); border-radius:100px; font-size:.82rem; color:var(--text-secondary); }
+.tag-remove { background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:1rem; line-height:1; padding:0; transition:color var(--transition); }
+.tag-remove:hover { color:#ef4444; }
+.add-cat-row { display:flex; gap:.5rem; }
+.add-cat-row input { flex:1; padding:.55rem .85rem; background:var(--bg-tertiary); border:1.5px solid var(--border); border-radius:var(--radius-sm); font-family:inherit; font-size:.85rem; color:var(--text-primary); }
+.add-cat-row input:focus { outline:none; border-color:var(--accent); }
+.import-export-row { display:flex; gap:.75rem; flex-wrap:wrap; }
+
+.stats-strip { display:flex; gap:1.25rem; margin-bottom:2rem; flex-wrap:wrap; }
+.stat-card { background:var(--bg-card); border:1.5px solid var(--border); border-radius:var(--radius-md); padding:1.25rem 1.5rem; flex:1; min-width:150px; transition:all var(--transition); }
+.stat-card:hover { border-color:var(--accent); }
+.stat-number { font-family:'Fraunces',serif; font-size:1.75rem; font-weight:700; color:var(--accent); }
+.stat-label { font-size:.78rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:.05em; font-weight:500; margin-top:.2rem; }
+
+.empty-state { text-align:center; padding:4rem 2rem; color:var(--text-muted); }
+.empty-state .empty-icon { font-size:3rem; margin-bottom:1rem; }
+.empty-state h3 { font-family:'Fraunces',serif; font-size:1.25rem; color:var(--text-secondary); margin-bottom:.5rem; }
+.empty-state p { font-size:.9rem; }
+
+.filter-row { display:flex; gap:.5rem; align-items:center; margin-bottom:1.5rem; }
+.filter-btn { padding:.45rem 1rem; border-radius:100px; border:1.5px solid var(--border); background:var(--bg-card); color:var(--text-secondary); font-family:inherit; font-size:.82rem; font-weight:500; cursor:pointer; transition:all var(--transition); }
+.filter-btn:hover { border-color:var(--accent); color:var(--accent); }
+.filter-btn.active { background:var(--accent-soft); border-color:var(--heart); color:var(--heart); }
+.sort-select { margin-left:auto; padding:.45rem .85rem; border-radius:var(--radius-sm); border:1.5px solid var(--border); background:var(--bg-card); font-family:inherit; font-size:.82rem; color:var(--text-secondary); cursor:pointer; }
+.sort-select:focus { outline:none; border-color:var(--accent); }
+
+.toast { position:fixed; bottom:2rem; left:50%; transform:translateX(-50%) translateY(100px); background:var(--header-bg); color:var(--header-text); padding:.75rem 1.5rem; border-radius:var(--radius-md); font-size:.88rem; font-weight:500; box-shadow:var(--shadow-lg); z-index:300; opacity:0; transition:all .35s ease; pointer-events:none; }
+.toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
+
+@media (max-width:768px) {
+  .main-container { padding:1rem; }
+  .prompt-grid { grid-template-columns:1fr; }
+  .header { padding:0 1rem; }
+  .header-nav { display:none; }
+  .mobile-nav { display:flex !important; }
+  .fab { bottom:5rem; }
+  .stats-strip { gap:.75rem; }
+  .stat-card { min-width:100px; padding:1rem; }
+  .stat-number { font-size:1.35rem; }
+}
+.mobile-nav { display:none; position:fixed; bottom:0; left:0; right:0; background:var(--bg-card); border-top:1.5px solid var(--border); padding:.5rem; justify-content:space-around; z-index:100; }
+.mobile-nav button { background:none; border:none; color:var(--text-muted); font-family:inherit; font-size:.7rem; padding:.5rem; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:.2rem; }
+.mobile-nav button.active { color:var(--accent); }
+.mobile-nav .nav-icon { font-size:1.2rem; }
+.hidden { display:none !important; }
+.file-input-hidden { display:none; }
+</style>
+</head>
+<body>
+<div class="loading-bar" id="loadingBar"></div>
+<div class="status-banner" id="statusBanner"></div>
+
+<header class="header">
+  <div class="header-left">
+    <div class="logo"><div class="logo-icon">💡</div>Prompt Buddy</div>
+    <nav class="header-nav">
+      <button class="active" onclick="showView('prompts')">Prompts</button>
+      <button onclick="showView('leaderboard')">Leaderboard</button>
+      <button onclick="showView('settings')">Settings</button>
+    </nav>
+  </div>
+  <div class="header-right">
+    <span class="user-display" id="userDisplay"></span>
+    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode">🌙</button>
+  </div>
+</header>
+
+<nav class="mobile-nav">
+  <button class="active" onclick="showView('prompts')"><span class="nav-icon">💡</span>Prompts</button>
+  <button onclick="showView('leaderboard')"><span class="nav-icon">🏆</span>Leaderboard</button>
+  <button onclick="showView('settings')"><span class="nav-icon">⚙️</span>Settings</button>
+</nav>
+
+<main class="main-container">
+  <div id="view-prompts">
+    <div class="stats-strip" id="statsStrip"></div>
+    <div class="search-bar-wrapper">
+      <span class="search-icon">🔍</span>
+      <input type="text" class="search-bar" id="searchBar" placeholder="Search prompts by title, description, or content..." oninput="renderPrompts()" />
+    </div>
+    <div class="categories-row" id="categoriesRow"></div>
+    <div class="filter-row">
+      <button class="filter-btn active" id="filterAll" onclick="setFilter('all')">All Prompts</button>
+      <button class="filter-btn" id="filterLiked" onclick="setFilter('liked')">❤️ My Likes</button>
+      <button class="filter-btn" id="filterMine" onclick="setFilter('mine')">👤 My Prompts</button>
+      <select class="sort-select" id="sortSelect" onchange="renderPrompts()">
+        <option value="newest">Newest first</option>
+        <option value="oldest">Oldest first</option>
+        <option value="popular">Most liked</option>
+      </select>
+    </div>
+    <div class="prompt-grid" id="promptGrid"></div>
+  </div>
+
+  <div id="view-leaderboard" class="hidden">
+    <div class="leaderboard-container">
+      <h2 class="leaderboard-title">Leaderboard</h2>
+      <p class="leaderboard-subtitle">Top contributors ranked by total likes received on their prompts</p>
+      <div id="leaderboardList"></div>
+    </div>
+  </div>
+
+  <div id="view-settings" class="hidden">
+    <div class="settings-container">
+      <h2 class="leaderboard-title" style="margin-bottom:1.5rem;">Settings</h2>
+      <div class="settings-section">
+        <h3>Connection</h3>
+        <p>Status: <strong id="connStatus">Checking...</strong><br>
+        Site: <strong id="connSite">-</strong><br>
+        List: <strong id="connList">-</strong><br>
+        User: <strong id="connUser">-</strong></p>
+        <button class="btn btn-secondary" onclick="loadPrompts()" style="font-size:.82rem;">🔄 Reload from SharePoint</button>
+      </div>
+      <div class="settings-section">
+        <h3>Categories</h3>
+        <p>Manage prompt categories. Stored locally in your browser.</p>
+        <div class="tag-list" id="categoryTags"></div>
+        <div class="add-cat-row">
+          <input type="text" id="newCatInput" placeholder="New category name..." onkeydown="if(event.key==='Enter')addCategory()" />
+          <button class="btn btn-primary" onclick="addCategory()" style="padding:.55rem 1.25rem;">Add</button>
+        </div>
+      </div>
+      <div class="settings-section">
+        <h3>SharePoint Configuration</h3>
+        <p>Verify these values match your environment. Changes take effect on reload.</p>
+        <div class="form-group"><label>SharePoint Site URL</label><input type="text" id="cfgSiteUrl" /></div>
+        <div class="form-group"><label>List Name</label><input type="text" id="cfgListName" /></div>
+        <button class="btn btn-primary" onclick="saveConfig()" style="margin-top:.5rem;">Save &amp; Reconnect</button>
+      </div>
+      <div class="settings-section">
+        <h3>Fallback: Import &amp; Export</h3>
+        <p>If SharePoint is unavailable, export/import data as JSON to share manually.</p>
+        <div class="import-export-row">
+          <button class="btn btn-primary" onclick="exportData()">⬇ Export JSON</button>
+          <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">⬆ Import JSON</button>
+          <input type="file" id="importFile" class="file-input-hidden" accept=".json" onchange="importData(event)" />
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<button class="fab" onclick="openNewPromptModal()" title="Share a new prompt">+</button>
+
+<div class="modal-overlay hidden" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <h2 id="modalTitle">Share a Prompt</h2>
+    <div class="form-group"><label>Title</label><input type="text" id="promptTitle" placeholder="Give your prompt a catchy title..." /></div>
+    <div class="form-group"><label>Category</label><select id="promptCategory"></select></div>
+    <div class="form-group"><label>Description (optional)</label><input type="text" id="promptDescription" placeholder="Brief description..." /></div>
+    <div class="form-group"><label>Prompt Text</label><textarea id="promptText" placeholder="Paste your prompt here..."></textarea></div>
+    <div class="form-actions">
+      <button class="btn btn-secondary" onclick="hideModal()">Cancel</button>
+      <button class="btn btn-primary" id="modalSubmitBtn" onclick="savePrompt()">Share Prompt</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// CONFIGURATION — change these to match your environment
+// ═══════════════════════════════════════════════════════════
+var DEFAULT_SITE_URL = 'https://smacloud.sharepoint.com/sites/teams-8429';
+var DEFAULT_LIST_NAME = 'Promptbuddy';
+var CONFIG_KEY = 'pb_config';
+var CATS_KEY = 'pb_categories';
+
+function loadConfig() { try { return JSON.parse(localStorage.getItem(CONFIG_KEY))||{}; } catch(e){ return {}; } }
+function storeConfig(c) { localStorage.setItem(CONFIG_KEY, JSON.stringify(c)); }
+var CFG = loadConfig();
+var SITE_URL = CFG.siteUrl || DEFAULT_SITE_URL;
+var LIST_NAME = CFG.listName || DEFAULT_LIST_NAME;
+
+var DEFAULT_CATEGORIES = ['Microsoft Copilot','ChatGPT','Claude','Midjourney','GitHub Copilot','Gemini','Writing','Coding','Marketing','Data Analysis','General'];
+
+// ═══ STATE ═══
+var allPrompts = [];
+var currentUserName = '';
+var activeCategory = 'All';
+var activeFilter = 'all';
+var editingPromptId = null;
+var isConnected = false;
+var digest = '';
+
+// ═══ INIT ═══
+document.addEventListener('DOMContentLoaded', async function() {
+  applyTheme(localStorage.getItem('pb_theme')||'light');
+  document.getElementById('cfgSiteUrl').value = SITE_URL;
+  document.getElementById('cfgListName').value = LIST_NAME;
+  await detectUser();
+  await loadPrompts();
+});
+
+// ═══ SHAREPOINT REST — uses existing session cookies ═══
+function apiBase() { return SITE_URL+"/_api/web/lists/getbytitle('"+LIST_NAME+"')"; }
+
+async function spFetch(url, opts) {
+  opts = opts || {};
+  var h = Object.assign({ 'Accept':'application/json;odata=nometadata', 'Content-Type':'application/json;odata=nometadata' }, opts.headers||{});
+  return fetch(url, Object.assign({}, opts, { headers:h, credentials:'include' }));
+}
+
+async function getDigest() {
+  try {
+    var r = await spFetch(SITE_URL+'/_api/contextinfo', {method:'POST'});
+    if(!r.ok) throw new Error(r.status);
+    var d = await r.json();
+    digest = d.FormDigestValue;
+  } catch(e) { console.warn('Digest error:',e); }
+  return digest;
+}
+
+async function detectUser() {
+  try {
+    var r = await spFetch(SITE_URL+'/_api/web/currentuser');
+    if(!r.ok) throw new Error(r.status);
+    var d = await r.json();
+    currentUserName = d.Title || d.LoginName || '';
+    document.getElementById('userDisplay').textContent = currentUserName;
+    document.getElementById('connUser').textContent = currentUserName + (d.Email?' ('+d.Email+')':'');
+  } catch(e) {
+    currentUserName = localStorage.getItem('pb_username')||'';
+    if(!currentUserName) {
+      currentUserName = prompt('Your name (for prompt authorship):','') || 'Anonymous';
+      localStorage.setItem('pb_username', currentUserName);
+    }
+    document.getElementById('userDisplay').textContent = currentUserName;
+    document.getElementById('connUser').textContent = currentUserName+' (local)';
+  }
+}
+
+// ═══ DATA ═══
+function setLoading(on) { document.getElementById('loadingBar').classList.toggle('active',on); }
+function showStatus(msg,type) { var el=document.getElementById('statusBanner'); el.textContent=msg; el.className='status-banner '+type; }
+function hideStatus() { document.getElementById('statusBanner').className='status-banner'; }
+
+function parseLikes(v) { if(!v)return[]; try{var p=JSON.parse(v);return Array.isArray(p)?p:[];}catch(e){return[];} }
+
+async function loadPrompts() {
+  setLoading(true); hideStatus();
+  try {
+    var r = await spFetch(apiBase()+"/items?$select=Id,Title,Category,Description,PromptText,Author0,Likes,CreatedDate&$top=5000&$orderby=Id desc");
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    var d = await r.json();
+    allPrompts = (d.value||[]).map(function(item){return{
+      id:item.Id, title:item.Title||'', category:item.Category||'',
+      description:item.Description||'', text:item.PromptText||'',
+      author:item.Author0||'', likes:parseLikes(item.Likes),
+      created:item.CreatedDate?new Date(item.CreatedDate).getTime():Date.now()
+    };});
+    isConnected = true;
+    document.getElementById('connStatus').textContent = '✅ Connected to SharePoint';
+    document.getElementById('connSite').textContent = SITE_URL;
+    document.getElementById('connList').textContent = LIST_NAME;
+    hideStatus();
+    getDigest();
+    renderAll();
+  } catch(e) {
+    console.error('SP error:',e);
+    isConnected = false;
+    document.getElementById('connStatus').textContent = '❌ Not connected — local mode';
+    showStatus('⚠️ Could not connect to SharePoint. Running in local-only mode. Check Settings.','offline');
+    loadLocalData();
+    renderAll();
+  }
+  setLoading(false);
+}
+
+function loadLocalData() {
+  try { var r=localStorage.getItem('pb_local'); if(r)allPrompts=JSON.parse(r); else allPrompts=getSamples(); }
+  catch(e){ allPrompts=getSamples(); }
+}
+function saveLocalData() { localStorage.setItem('pb_local',JSON.stringify(allPrompts)); }
+function getSamples() { return [
+  {id:1,title:'Meeting Summary Generator',category:'Microsoft Copilot',author:'Prompt Buddy',description:'Quickly summarise key outcomes from a meeting transcript.',text:'Summarise the key decisions, action items, and owners from the following meeting notes. Format as a table with columns: Decision/Action, Owner, Deadline.\n\n[Paste meeting notes here]',likes:[],created:Date.now()-864e5*5},
+  {id:2,title:'Email Tone Adjuster',category:'Writing',author:'Prompt Buddy',description:'Rewrite an email in a different tone while keeping the message.',text:'Rewrite the following email to be more [professional / friendly / concise / assertive]. Keep the core message but adjust tone and language.\n\nOriginal email:\n[Paste email here]',likes:[],created:Date.now()-864e5*4},
+  {id:3,title:'Code Review Checklist',category:'GitHub Copilot',author:'Prompt Buddy',description:'Generate a thorough code review with actionable feedback.',text:'Review the following code for:\n1. Bugs and edge cases\n2. Performance issues\n3. Security vulnerabilities\n4. Code style and readability\n5. Test coverage gaps\n\nProvide specific, actionable feedback.\n\n```\n[Paste code here]\n```',likes:[],created:Date.now()-864e5*3},
+  {id:4,title:'Data Insight Extractor',category:'Data Analysis',author:'Prompt Buddy',description:'Pull insights and trends from raw data.',text:'Analyse the following data and provide:\n- 3 key insights\n- Notable trends or anomalies\n- Actionable recommendations\n- Suggested visualisation type\n\nData:\n[Paste data here]',likes:[],created:Date.now()-864e5*2},
+  {id:5,title:'Social Media Post Generator',category:'Marketing',author:'Prompt Buddy',description:'Create engaging social posts from a topic.',text:'Create 3 social media post variants for [LinkedIn/Twitter/Instagram] about:\n\n[Your topic]\n\nFor each:\n- Different hook style (question, bold statement, story)\n- Relevant hashtags\n- Platform character limits\n- Clear call to action',likes:[],created:Date.now()-864e5}
+]; }
+
+async function createOnSP(p) {
+  var dg = digest || await getDigest();
+  var body = {Title:p.title,Category:p.category,Description:p.description,PromptText:p.text,Author0:p.author,Likes:JSON.stringify([]),CreatedDate:new Date().toISOString()};
+  var r = await spFetch(apiBase()+'/items',{method:'POST',headers:{'X-RequestDigest':dg},body:JSON.stringify(body)});
+  if(!r.ok) throw new Error('Create failed: '+r.status);
+  return (await r.json()).Id;
+}
+async function updateOnSP(id,fields) {
+  var dg = digest || await getDigest();
+  var r = await spFetch(apiBase()+'/items('+id+')',{method:'POST',headers:{'X-RequestDigest':dg,'IF-MATCH':'*','X-HTTP-Method':'MERGE'},body:JSON.stringify(fields)});
+  if(!r.ok) throw new Error('Update failed: '+r.status);
+}
+async function deleteOnSP(id) {
+  var dg = digest || await getDigest();
+  var r = await spFetch(apiBase()+'/items('+id+')',{method:'POST',headers:{'X-RequestDigest':dg,'IF-MATCH':'*','X-HTTP-Method':'DELETE'}});
+  if(!r.ok) throw new Error('Delete failed: '+r.status);
+}
+
+// ═══ VIEWS ═══
+function showView(v) {
+  document.getElementById('view-prompts').classList.toggle('hidden',v!=='prompts');
+  document.getElementById('view-leaderboard').classList.toggle('hidden',v!=='leaderboard');
+  document.getElementById('view-settings').classList.toggle('hidden',v!=='settings');
+  var idx={prompts:0,leaderboard:1,settings:2}[v];
+  document.querySelectorAll('.header-nav button').forEach(function(b,i){b.classList.toggle('active',i===idx);});
+  document.querySelectorAll('.mobile-nav button').forEach(function(b,i){b.classList.toggle('active',i===idx);});
+  if(v==='leaderboard')renderLeaderboard();
+  if(v==='settings')renderSettings();
+  if(v==='prompts')renderAll();
+}
+
+// ═══ RENDER ═══
+function renderAll(){renderStats();renderCategories();renderPrompts();}
+
+function renderStats() {
+  var t=allPrompts.length, l=allPrompts.reduce(function(s,p){return s+(p.likes?p.likes.length:0);},0);
+  var a=new Set(allPrompts.map(function(p){return p.author;})).size;
+  document.getElementById('statsStrip').innerHTML=
+    '<div class="stat-card"><div class="stat-number">'+t+'</div><div class="stat-label">Prompts shared</div></div>'+
+    '<div class="stat-card"><div class="stat-number">'+l+'</div><div class="stat-label">Total likes</div></div>'+
+    '<div class="stat-card"><div class="stat-number">'+a+'</div><div class="stat-label">Contributors</div></div>'+
+    '<div class="stat-card"><div class="stat-number">'+getCats().length+'</div><div class="stat-label">Categories</div></div>';
+}
+
+function getCats(){try{return JSON.parse(localStorage.getItem(CATS_KEY))||DEFAULT_CATEGORIES;}catch(e){return DEFAULT_CATEGORIES;}}
+function saveCats(c){localStorage.setItem(CATS_KEY,JSON.stringify(c));}
+
+function renderCategories() {
+  var cats=['All'].concat(getCats());
+  document.getElementById('categoriesRow').innerHTML=cats.map(function(c){
+    return '<button class="cat-chip'+(c===activeCategory?' active':'')+'" onclick="selectCategory(\''+esc(c).replace(/'/g,"\\'")+'\')">'+esc(c)+'</button>';
+  }).join('');
+}
+function selectCategory(c){activeCategory=c;renderCategories();renderPrompts();}
+
+function setFilter(f) {
+  activeFilter=f;
+  document.getElementById('filterAll').classList.toggle('active',f==='all');
+  document.getElementById('filterLiked').classList.toggle('active',f==='liked');
+  document.getElementById('filterMine').classList.toggle('active',f==='mine');
+  renderPrompts();
+}
+
+function renderPrompts() {
+  var grid=document.getElementById('promptGrid');
+  var q=document.getElementById('searchBar').value.toLowerCase().trim();
+  var sort=document.getElementById('sortSelect').value;
+  var me=currentUserName;
+  var list=allPrompts.slice();
+
+  if(activeCategory!=='All') list=list.filter(function(p){return p.category===activeCategory;});
+  if(q) list=list.filter(function(p){return[p.title,p.description,p.text,p.author].join(' ').toLowerCase().indexOf(q)>=0;});
+  if(activeFilter==='liked'&&me) list=list.filter(function(p){return(p.likes||[]).indexOf(me)>=0;});
+  if(activeFilter==='mine'&&me) list=list.filter(function(p){return p.author===me;});
+
+  if(sort==='newest') list.sort(function(a,b){return b.created-a.created;});
+  else if(sort==='oldest') list.sort(function(a,b){return a.created-b.created;});
+  else list.sort(function(a,b){return(b.likes?b.likes.length:0)-(a.likes?a.likes.length:0);});
+
+  if(!list.length){grid.innerHTML='<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🔍</div><h3>No prompts found</h3><p>Try a different search, category, or share the first prompt!</p></div>';return;}
+
+  grid.innerHTML=list.map(function(p,i){
+    var liked=me&&(p.likes||[]).indexOf(me)>=0;
+    var own=me&&p.author===me;
+    return '<div class="prompt-card" style="animation-delay:'+i*0.04+'s">'+
+      (own?'<div class="card-edit-actions"><button class="card-edit-btn" onclick="editPrompt('+p.id+')" title="Edit">✏️</button><button class="card-edit-btn delete" onclick="deletePrompt('+p.id+')" title="Delete">🗑</button></div>':'')+
+      '<div class="card-header"><div class="card-title">'+esc(p.title)+'</div><span class="card-category">'+esc(p.category)+'</span></div>'+
+      (p.description?'<div class="card-description">'+esc(p.description)+'</div>':'')+
+      '<div class="card-prompt-text">'+esc(p.text)+'</div>'+
+      '<div class="card-footer"><div class="card-meta"><span class="card-author">'+esc(p.author)+'</span><span>·</span><span>'+timeAgo(p.created)+'</span></div>'+
+      '<div class="card-actions"><button class="copy-btn" onclick="copyPrompt(this,'+p.id+')">Copy</button>'+
+      '<button class="like-btn'+(liked?' liked':'')+'" onclick="toggleLike('+p.id+')"><span class="heart">'+(liked?'❤️':'🤍')+'</span><span>'+(p.likes?p.likes.length:0)+'</span></button></div></div></div>';
+  }).join('');
+}
+
+// ═══ LEADERBOARD ═══
+function renderLeaderboard() {
+  var map={};
+  allPrompts.forEach(function(p){if(!map[p.author])map[p.author]={prompts:0,likes:0};map[p.author].prompts++;map[p.author].likes+=(p.likes?p.likes.length:0);});
+  var sorted=Object.keys(map).map(function(n){return{name:n,prompts:map[n].prompts,likes:map[n].likes};}).sort(function(a,b){return b.likes-a.likes||b.prompts-a.prompts;});
+  var el=document.getElementById('leaderboardList');
+  if(!sorted.length){el.innerHTML='<div class="empty-state"><div class="empty-icon">🏆</div><h3>No contributors yet</h3></div>';return;}
+  el.innerHTML=sorted.map(function(e,i){
+    var rc=i===0?'gold':i===1?'silver':i===2?'bronze':'default';
+    var medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1);
+    return '<div class="leaderboard-item"><div class="lb-rank '+rc+'">'+medal+'</div><div class="lb-info"><div class="lb-name">'+esc(e.name)+'</div><div class="lb-stats">'+e.prompts+' prompt'+(e.prompts!==1?'s':'')+' shared</div></div><div class="lb-score">'+e.likes+' ❤️</div></div>';
+  }).join('');
+}
+
+// ═══ SETTINGS ═══
+function renderSettings() {
+  document.getElementById('categoryTags').innerHTML=getCats().map(function(c){
+    return '<span class="tag-item">'+esc(c)+'<button class="tag-remove" onclick="removeCategory(\''+esc(c).replace(/'/g,"\\'")+'\')" title="Remove">×</button></span>';
+  }).join('');
+}
+function addCategory(){var inp=document.getElementById('newCatInput'),n=inp.value.trim();if(!n)return;var c=getCats();if(c.indexOf(n)>=0){toast('Already exists');return;}c.push(n);saveCats(c);inp.value='';renderSettings();renderCategories();toast('Added "'+n+'"');}
+function removeCategory(n){if(!confirm('Remove "'+n+'"?'))return;saveCats(getCats().filter(function(c){return c!==n;}));renderSettings();renderCategories();}
+function saveConfig(){SITE_URL=document.getElementById('cfgSiteUrl').value.trim().replace(/\/+$/,'');LIST_NAME=document.getElementById('cfgListName').value.trim();storeConfig({siteUrl:SITE_URL,listName:LIST_NAME});toast('Saved — reconnecting...');loadPrompts();}
+
+// ═══ CRUD ═══
+function openNewPromptModal(){editingPromptId=null;document.getElementById('modalTitle').textContent='Share a Prompt';document.getElementById('modalSubmitBtn').textContent='Share Prompt';document.getElementById('promptTitle').value='';document.getElementById('promptDescription').value='';document.getElementById('promptText').value='';populateCatSelect();showModal();}
+function editPrompt(id){var p=allPrompts.find(function(x){return x.id===id;});if(!p)return;editingPromptId=id;document.getElementById('modalTitle').textContent='Edit Prompt';document.getElementById('modalSubmitBtn').textContent='Save Changes';document.getElementById('promptTitle').value=p.title;document.getElementById('promptDescription').value=p.description||'';document.getElementById('promptText').value=p.text;populateCatSelect(p.category);showModal();}
+function populateCatSelect(sel){document.getElementById('promptCategory').innerHTML=getCats().map(function(c){return '<option value="'+esc(c)+'"'+(c===sel?' selected':'')+'>'+esc(c)+'</option>';}).join('');}
+
+async function savePrompt(){
+  var title=document.getElementById('promptTitle').value.trim();
+  var cat=document.getElementById('promptCategory').value;
+  var desc=document.getElementById('promptDescription').value.trim();
+  var text=document.getElementById('promptText').value.trim();
+  var author=currentUserName||'Anonymous';
+  if(!title){toast('Please enter a title');return;}
+  if(!text){toast('Please enter prompt text');return;}
+  setLoading(true);
+  try{
+    if(editingPromptId){
+      if(isConnected)await updateOnSP(editingPromptId,{Title:title,Category:cat,Description:desc,PromptText:text});
+      var p=allPrompts.find(function(x){return x.id===editingPromptId;});
+      if(p){p.title=title;p.category=cat;p.description=desc;p.text=text;}
+      toast('Prompt updated!');
+    }else{
+      var newId;
+      if(isConnected){newId=await createOnSP({title:title,category:cat,description:desc,text:text,author:author});}
+      else{newId=Date.now();}
+      allPrompts.unshift({id:newId,title:title,category:cat,description:desc,text:text,author:author,likes:[],created:Date.now()});
+      toast('Prompt shared! 🎉');
+    }
+    if(!isConnected)saveLocalData();
+    hideModal();renderAll();
+  }catch(e){toast('Error: '+e.message);}
+  setLoading(false);
+}
+
+async function deletePrompt(id){
+  if(!confirm('Delete this prompt?'))return;
+  setLoading(true);
+  try{
+    if(isConnected)await deleteOnSP(id);
+    allPrompts=allPrompts.filter(function(p){return p.id!==id;});
+    if(!isConnected)saveLocalData();
+    renderAll();toast('Deleted');
+  }catch(e){toast('Error: '+e.message);}
+  setLoading(false);
+}
+
+async function toggleLike(id){
+  var me=currentUserName;if(!me){toast('Name not set');return;}
+  var p=allPrompts.find(function(x){return x.id===id;});if(!p)return;
+  if(!p.likes)p.likes=[];
+  var idx=p.likes.indexOf(me);
+  if(idx>=0)p.likes.splice(idx,1);else p.likes.push(me);
+  renderPrompts();
+  try{
+    if(isConnected)await updateOnSP(id,{Likes:JSON.stringify(p.likes)});
+    else saveLocalData();
+  }catch(e){if(idx>=0)p.likes.push(me);else p.likes.pop();renderPrompts();toast('Error saving like');}
+}
+
+function copyPrompt(btn,id){
+  var p=allPrompts.find(function(x){return x.id===id;});if(!p)return;
+  navigator.clipboard.writeText(p.text).then(function(){btn.textContent='Copied!';btn.classList.add('copied');setTimeout(function(){btn.textContent='Copy';btn.classList.remove('copied');},1500);});
+}
+
+// ═══ IMPORT/EXPORT ═══
+function exportData(){
+  var d={prompts:allPrompts,categories:getCats(),exported:new Date().toISOString()};
+  var b=new Blob([JSON.stringify(d,null,2)],{type:'application/json'});
+  var u=URL.createObjectURL(b);var a=document.createElement('a');a.href=u;a.download='promptbuddy-data.json';a.click();URL.revokeObjectURL(u);toast('Exported!');
+}
+function importData(ev){
+  var f=ev.target.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(e){
+    try{
+      var imp=JSON.parse(e.target.result);if(!imp.prompts)throw new Error('Invalid');
+      var ids=new Set(allPrompts.map(function(p){return p.id;}));var c=0;
+      imp.prompts.forEach(function(p){if(!ids.has(p.id)){allPrompts.push(p);c++;}else{var ex=allPrompts.find(function(x){return x.id===p.id;});if(ex&&p.likes){var m=new Set((ex.likes||[]).concat(p.likes));ex.likes=Array.from(m);}}});
+      if(imp.categories){var cats=getCats();imp.categories.forEach(function(c){if(cats.indexOf(c)<0)cats.push(c);});saveCats(cats);}
+      if(!isConnected)saveLocalData();renderAll();toast('Imported '+c+' new prompt'+(c!==1?'s':''));
+    }catch(err){toast('Invalid file format');}
+  };r.readAsText(f);ev.target.value='';
+}
+
+// ═══ MODAL ═══
+function showModal(){document.getElementById('modalOverlay').classList.remove('hidden');document.body.style.overflow='hidden';setTimeout(function(){document.getElementById('promptTitle').focus();},100);}
+function hideModal(){document.getElementById('modalOverlay').classList.add('hidden');document.body.style.overflow='';}
+function closeModal(e){if(e.target===e.currentTarget)hideModal();}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')hideModal();});
+
+// ═══ THEME ═══
+function toggleTheme(){var n=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';applyTheme(n);localStorage.setItem('pb_theme',n);}
+function applyTheme(t){document.documentElement.setAttribute('data-theme',t);document.querySelector('.theme-toggle').textContent=t==='dark'?'☀️':'🌙';}
+
+// ═══ HELPERS ═══
+function esc(s){if(!s)return'';var d=document.createElement('div');d.textContent=s;return d.innerHTML;}
+function timeAgo(ts){var d=Date.now()-ts,m=Math.floor(d/6e4);if(m<1)return'just now';if(m<60)return m+'m ago';var h=Math.floor(m/60);if(h<24)return h+'h ago';var days=Math.floor(h/24);if(days<30)return days+'d ago';return new Date(ts).toLocaleDateString();}
+function toast(msg){var el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');setTimeout(function(){el.classList.remove('show');},2500);}
+</script>
+</body>
+</html>
